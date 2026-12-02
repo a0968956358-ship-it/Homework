@@ -4,7 +4,7 @@
 
 ## 解題說明
 
-本題要求使用帶標頭節點的環狀鏈結串列（Circular Linked List with Header Node）實現一個多項式（Polynomial）抽象資料型態（ADT）。多項式由數個非零項目（Term）組成，每個項目包含「係數（Coefficient）」與「指數（Exponent）」。程式必須支援動態節點配置與可用空間串列（Available Space List）記憶體回收機制，並實現多項式的相加（+）、相減（-）、相乘（*）、求值（Evaluate），以及多載串流輸入（>>）與輸出（<<）運算子。
+本題要求使用帶標頭節點的環狀鏈結串列實現一個多項式（Polynomial）抽象資料型態（ADT）。多項式由數個非零項目（Term）組成，每個項目包含「係數（Coefficient）」與「指數（Exponent）」。程式必須支援動態節點配置與可用空間串列（Available Space List）記憶體回收機制，並實現多項式的相加（+）、相減（-）、相乘（*）、求值（Evaluate），以及多載串流輸入（>>）與輸出（<<）運算子。
 
 ### 解題策略
 
