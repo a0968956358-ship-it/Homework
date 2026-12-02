@@ -323,37 +323,48 @@ int main() {
 
 ### 選擇動態陣列的原因
 
-在本程式中，使用動態配置陣列（Dynamic Array）來儲存多項式項目的主要原因如下：
+## 申論及開發報告
 
-1. **高記憶體連續性與存取效率**
-   動態陣列在記憶體中佔用連續空間，相較於鏈結串列（Linked List），它具有極佳的快取局部性（Cache Locality），在進行相加與求值走訪時，能大幅提升 CPU 讀取資料的效能。
-2. **動態配置彈性與空間成本平衡**
-   使用靜態陣列會限制多項式的最大項數，或造成極大的空間浪費。採用動態擴展（Capacity Doubling）策略，既保留了陣列隨機存取的優勢，又能在需要時彈性配置記憶體，且每筆資料不需額外儲存指標節點，節省了記憶體開銷。
-3. **程式邏輯簡單直觀**  
-   遞迴的寫法能夠清楚表達「將問題拆解為更小的子問題」的核心概念。  
-   例如，計算 $\Sigma(n)$ 的過程可分解為：  
+### 選擇環狀鏈結串列與可用空間串列的原因
 
-   $$
-   \Sigma(n) = n + \Sigma(n-1)
-   $$
+在本程式中，使用**帶標頭節點的環狀鏈結串列（Circular Linked List with Header Node）**搭配**可用空間串列（Available Space List）**來儲存多項式項目的主要原因如下：
 
-   當 $n$ 等於 1 或 0 時，直接返回結果，結束遞迴。
+1. **彈性的記憶體配置與零空間浪費**
+   多項式在進行加減乘運算時，結果的項數無法事先預知。相較於陣列需要預估容量或重新配置並搬移整塊記憶體，鏈結串列能依據實際非零項數動態增減節點，完全不會產生閒置的預留空間，也不會有容量上限的限制。
 
-4. **易於實現多項式乘法與加法運算**
-   動態陣列在進行走訪時具有連續的記憶體位址，特別適合用來實作雙指標（Two-Pointer）的線性走訪合併。
-   以本程式的相加（Add）邏輯為例：
+2. **可用空間串列（`av`）大幅提升回收效率**
+   一般鏈結串列在解構或清空時必須逐一呼叫 `delete` 釋放節點，系統開銷較大；透過在 `Chain<T>` 內部維護靜態 `av` 指標，可在 $O(1)$ 指標串接內將整段廢棄節點回收至可用空間串列：
 
-```cpp
-   while ((aPos < terms) && (bPos < poly.terms)) {
-       if (termArray[aPos].exp == poly.termArray[bPos].exp) {
-           float sumCoef = termArray[aPos].coef + poly.termArray[bPos].coef;
-           if (sumCoef != 0) c.NewTerm(sumCoef, termArray[aPos].exp);
-           aPos++; bPos++;
-       } // ... 依指數大小依序走訪合併
+   ```cpp
+   last->link = av;
+   av = first;
+   header->link = header;
+   ```
+
+   未來需要新節點時直接透過 `GetNode()` 重複利用，顯著減少向作業系統頻繁配置與釋放記憶體的負擔。
+
+3. **標頭節點（Header Node）簡化邊界條件判斷**
+   在環狀串列中加入指數設為 `-1` 的標頭節點作為哨兵（Sentinel），讓空串列與非空串列具有完全一致的環狀結構，使走訪與插入操作不需額外撰寫繁瑣的 `nullptr` 邊界判斷。
+
+4. **易於透過雙迭代器實現多項式加減法運算**
+   結合自訂的 `ChainIterator` 迭代器，可以像操作陣列索引一樣直觀地走訪兩個已排序的環狀串列，並依指數大小依序合併同類項。以本程式的相加（`operator+`）核心邏輯為例：
+
+   ```cpp
+   while (ai != poly.End() && bi != b.poly.End()) {
+       if (ai->exp == bi->exp) {
+           int sum = ai->coef + bi->coef;
+           if (sum != 0) c.poly.InsertBack(temp.Set(sum, ai->exp));
+           ++ai; ++bi;
+       } else if (ai->exp > bi->exp) {
+           c.poly.InsertBack(temp.Set(ai->coef, ai->exp));
+           ++ai;
+       } else {
+           c.poly.InsertBack(temp.Set(bi->coef, bi->exp));
+           ++bi;
+       }
    }
-```
+   ```
 
-5. **動態擴展的語意清楚**
-   在程式中，透過動態空間加倍（Capacity Doubling）的技術，讓使用者在輸入任意項數的多項式時，不需要事先宣告龐大的靜態空間。
-   這種設計在語意上完全封裝了動態陣列管理的複雜度，對使用者而言非常透明。
+5. **深層複製與抽象封裝的語意清楚**
+   透過 `Chain<T>` 與 `ChainIterator<T>` 將底層指標操作完整封裝，並實作複製建構子與指派運算子（`operator=`）執行深層複製（Deep Copy），使外層的 `Polynomial` 在進行 `c = c + partial` 等連鎖運算時安全無虞，對使用者而言高度透明且符合數學運算直覺。
 
