@@ -302,4 +302,3 @@ public:
 };
 
 MatrixNode* Matrix::av = nullptr;
-
